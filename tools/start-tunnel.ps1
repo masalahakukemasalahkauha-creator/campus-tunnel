@@ -4,7 +4,8 @@ $ErrorActionPreference = "Stop"
 $repo = "masalahakukemasalahkauha-creator/campus-tunnel"
 $before = [datetimeoffset]::UtcNow.AddSeconds(-5)
 
-gh workflow run tunnel.yml -R $repo --ref main | Out-Host
+gh variable set TUNNEL_PAUSED -R $repo -b false | Out-Null
+gh workflow run tunnel.yml -R $repo --ref main -f force=true | Out-Host
 
 $run = $null
 for ($i = 0; $i -lt 30 -and -not $run; $i++) {
@@ -39,6 +40,7 @@ if (-not $url) { throw "Timed out waiting for the tunnel URL." }
 Set-Content -Path (Join-Path $PSScriptRoot "..\.tunnel-url") -Value $url
 Write-Host ""
 Write-Host "Tunnel is up: $url"
-Write-Host "Open it in your browser and enter the blocked site in the search box."
-Write-Host "It runs for about 5h40m, or stop it with tools\stop-tunnel.ps1."
+Write-Host "Stable portal: https://masalahakukemasalahkauha-creator.github.io/campus-tunnel/"
+Write-Host "The scheduled workflow now renews the tunnel automatically while TUNNEL_PAUSED is false."
+Write-Host "Pause everything with tools\stop-tunnel.ps1."
 if (-not $NoOpen) { Start-Process $url }

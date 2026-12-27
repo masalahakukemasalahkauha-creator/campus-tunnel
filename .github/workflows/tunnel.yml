@@ -2,16 +2,66 @@ name: tunnel
 
 on:
   workflow_dispatch:
+    inputs:
+      force:
+        description: Start a fresh tunnel even if the current one is healthy
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    # Frequent, cheap health checks. A run starts a new tunnel only when the
+    # published one is unhealthy or close to the runner's 6-hour time limit.
+    - cron: '*/30 * * * *'
 
 permissions:
-  contents: read
-
-concurrency:
-  group: campus-tunnel
-  cancel-in-progress: true
+  contents: write
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      start: ${{ steps.decide.outputs.start }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Decide whether to start a tunnel
+        id: decide
+        shell: bash
+        run: |
+          set -euo pipefail
+          start=0
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" = "true" ]; then
+            start=1
+          fi
+          if [ "${{ vars.TUNNEL_PAUSED }}" = "true" ] && [ "$start" != "1" ]; then
+            echo "Tunnel service is paused (vars.TUNNEL_PAUSED=true)."
+            echo "start=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$start" != "1" ]; then
+            live_url=$(node -e 'try{console.log(JSON.parse(require("fs").readFileSync("docs/live.json","utf8")).url ?? "")}catch(e){}')
+            live_at=$(node -e 'try{console.log(JSON.parse(require("fs").readFileSync("docs/live.json","utf8")).updatedAt ?? "")}catch(e){}')
+            age=999999
+            if [ -n "$live_at" ]; then
+              age=$(( $(date +%s) - $(date -d "$live_at" +%s) ))
+            fi
+            healthy=0
+            if [ -n "$live_url" ] && curl -fsS -m 15 "$live_url/healthz" >/dev/null 2>&1; then
+              healthy=1
+            fi
+            echo "current=$live_url age=${age}s healthy=$healthy"
+            # Renewed every ~4 h, while the previous runner lives for ~5 h 42 m.
+            if [ "$healthy" = "1" ] && [ "$age" -lt 13800 ]; then
+              start=0
+            else
+              start=1
+            fi
+          fi
+          echo "start=$start" >> "$GITHUB_OUTPUT"
+
   tunnel:
+    needs: check
+    if: needs.check.outputs.start == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -94,6 +144,29 @@ jobs:
           path: tunnel-url.txt
           retention-days: 1
           if-no-files-found: error
+
+      - name: Publish live URL to the portal
+        run: |
+          set -euo pipefail
+          publish() {
+            git pull --rebase origin main >/dev/null 2>&1 || {
+              git rebase --abort >/dev/null 2>&1 || true
+              git reset --hard origin/main
+            }
+            node -e 'require("fs").writeFileSync("docs/live.json", JSON.stringify({url: process.env.TUNNEL_URL, updatedAt: new Date().toISOString(), runId: process.env.GITHUB_RUN_ID, runUrl: `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`}, null, 2) + "\n")'
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/live.json
+            git commit -m "Update live tunnel URL (run ${GITHUB_RUN_ID})" >/dev/null 2>&1 || true
+            git push origin HEAD:main
+          }
+          for attempt in 1 2 3; do
+            if publish; then
+              echo "published live URL"
+              break
+            fi
+            sleep 3
+          done
 
       - name: Keep the tunnel running
         run: sleep 20500

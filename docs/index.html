@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="robots" content="noindex" />
+	<meta name="description" content="Campus Tunnel — a self-renewing browser tunnel for students." />
+	<title>Campus Tunnel</title>
+	<style>
+		:root {
+			color-scheme: dark;
+			--bg: #060a0c;
+			--text: #eef5f3;
+			--muted: #92a7a9;
+			--accent: #c7f56a;
+			--line: rgba(158, 200, 210, 0.18);
+		}
+		* { box-sizing: border-box; }
+		html { scroll-behavior: smooth; }
+		body {
+			margin: 0;
+			min-height: 100vh;
+			display: flex;
+			flex-direction: column;
+			color: var(--text);
+			background:
+				radial-gradient(900px 520px at 10% -10%, rgba(57, 143, 122, 0.3), transparent 60%),
+				radial-gradient(760px 520px at 100% 108%, rgba(56, 92, 130, 0.28), transparent 65%),
+				var(--bg);
+			font-family: ui-sans-serif, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+			-webkit-font-smoothing: antialiased;
+		}
+		a { color: var(--text); }
+		.shell {
+			width: min(1180px, 100%);
+			margin: 0 auto;
+			padding: 26px clamp(20px, 4vw, 48px) 32px;
+			display: flex;
+			flex-direction: column;
+			flex: 1;
+		}
+		header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+		.brand { display: flex; align-items: center; gap: 11px; font-weight: 650; letter-spacing: 0.01em; }
+		.mark {
+			width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+			background: var(--accent); color: #071009; font: 800 12px/1 ui-monospace, monospace;
+		}
+		.pill {
+			display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px;
+			border: 1px solid var(--line); border-radius: 999px; color: var(--muted);
+			font-size: 12.5px; background: rgba(9, 17, 20, 0.55); white-space: nowrap;
+		}
+		.dot { width: 6px; height: 6px; border-radius: 50%; background: #5b7477; display: inline-block; }
+		.pill.online { color: var(--text); }
+		.pill.online .dot { background: var(--accent); box-shadow: 0 0 12px rgba(199, 245, 106, 0.7); }
+		.pill.offline { color: #ffb4a8; border-color: rgba(255, 180, 168, 0.4); }
+		.pill.offline .dot { background: #ffb4a8; }
+		main { flex: 1; display: flex; align-items: center; padding: 48px 0 28px; }
+		.hero { width: 100%; max-width: 900px; }
+		.eyebrow {
+			display: flex; align-items: center; gap: 10px; margin: 0 0 22px;
+			color: var(--accent); text-transform: uppercase; letter-spacing: 0.16em;
+			font-size: 11.5px; font-weight: 650;
+		}
+		.eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; opacity: 0.8; }
+		h1 {
+			margin: 0 0 26px; font-size: clamp(46px, 8.5vw, 110px); line-height: 0.96;
+			letter-spacing: -0.05em; font-weight: 650;
+		}
+		h1 span { color: #7d989a; }
+		.lead { max-width: 620px; margin: 0 0 34px; color: var(--muted); font-size: clamp(16px, 1.8vw, 19px); line-height: 1.6; }
+		form { display: flex; gap: 10px; width: 100%; max-width: 720px; }
+		label.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+		#target {
+			flex: 1; min-width: 0; padding: 18px 20px; border-radius: 15px;
+			border: 1px solid var(--line); background: rgba(10, 18, 22, 0.8); color: var(--text);
+			font: inherit; font-size: 17px; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+		}
+		#target::placeholder { color: #657b7e; }
+		#target:focus { border-color: rgba(199, 245, 106, 0.7); box-shadow: 0 0 0 3px rgba(199, 245, 106, 0.1); }
+		button {
+			border: 0; border-radius: 15px; padding: 0 24px; min-height: 56px; cursor: pointer;
+			background: var(--accent); color: #071009; font: inherit; font-weight: 700; font-size: 16px;
+			display: inline-flex; align-items: center; gap: 10px; white-space: nowrap;
+			transition: transform 0.15s, filter 0.15s;
+		}
+		button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+		button:active { transform: translateY(0); }
+		button:focus-visible, a:focus-visible, #target:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+		.message { min-height: 24px; margin: 16px 2px 0; color: #ffb4a8; font-size: 14.5px; }
+		.meta { margin: 22px 2px 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+		.meta a { text-underline-offset: 3px; }
+		.tips { margin: 34px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px 26px; color: var(--muted); font-size: 13px; }
+		.tips li { display: flex; gap: 8px; align-items: baseline; }
+		.tips b { color: var(--accent); font-weight: 500; font-family: ui-monospace, monospace; font-size: 12px; }
+		footer {
+			display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+			padding-top: 22px; border-top: 1px solid var(--line);
+			color: var(--muted); font-size: 12px;
+		}
+		@media (max-width: 680px) {
+			main { padding-top: 30px; }
+			form { flex-direction: column; }
+			button { justify-content: center; }
+			.hero { max-width: none; }
+		}
+	</style>
+</head>
+<body>
+	<div class="shell">
+		<header>
+			<div class="brand"><span class="mark">CT</span><span>Campus Tunnel</span></div>
+			<div id="status" class="pill" aria-live="polite"><span class="dot"></span><span id="statustext">checking…</span></div>
+		</header>
+
+		<main>
+			<section class="hero">
+				<p class="eyebrow">for students · this network</p>
+				<h1>Open the site<br />you <span>actually need.</span></h1>
+				<p class="lead">
+					Enter a blocked address. It opens through a GitHub Actions tunnel, so the
+					request leaves from GitHub&rsquo;s network instead of your Wi-Fi.
+				</p>
+
+				<form id="go" autocomplete="off">
+					<label class="sr" for="target">Blocked site address</label>
+					<input id="target" name="target" type="text" inputmode="url" spellcheck="false"
+						placeholder="krillion.io or paste a link" required />
+					<button type="submit">Open site <span aria-hidden="true">→</span></button>
+				</form>
+				<p id="message" class="message" role="status"></p>
+
+				<p class="meta">
+					The tunnel renews itself automatically. Last renewed <span id="updated">…</span>
+					· <a id="home" href="#" rel="noreferrer">tunnel home</a>
+				</p>
+
+				<ul class="tips">
+					<li><b>01</b> Type the site — not the full tunnel link.</li>
+					<li><b>02</b> Wait a few seconds for Scramjet to load it.</li>
+					<li><b>03</b> Links inside the page stay proxied.</li>
+				</ul>
+			</section>
+		</main>
+
+		<footer>
+			<span>Scramjet + Wisp on GitHub Actions</span>
+			<span>Use it respectfully. Not for DRM or bulk traffic.</span>
+		</footer>
+	</div>
+
+	<noscript>JavaScript is required to reach the tunnel.</noscript>
+
+	<script>
+		const $ = (id) => document.getElementById(id);
+		const state = { live: null };
+		const goto = new URLSearchParams(location.search).get("goto");
+
+		function setStatus(kind, text) {
+			$("status").className = "pill " + kind;
+			$("statustext").textContent = text;
+		}
+
+		function timeAgo(iso) {
+			const then = new Date(iso).getTime();
+			if (!then) return "just now";
+			const mins = Math.max(0, Math.round((Date.now() - then) / 60000));
+			if (mins < 1) return "just now";
+			if (mins < 60) return mins + " min ago";
+			const h = Math.floor(mins / 60), m = mins % 60;
+			return "about " + h + "h" + (m ? " " + m + "m" : "") + " ago";
+		}
+
+		function normalize(value) {
+			value = value.trim();
+			if (!value) throw new Error("Enter a site address first.");
+			if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) value = "https://" + value;
+			const url = new URL(value);
+			if (url.protocol !== "http:" && url.protocol !== "https:") {
+				throw new Error("Only web addresses (http or https) can be opened.");
+			}
+			return url.href;
+		}
+
+		function submit() {
+			let url;
+			try {
+				url = normalize($("target").value);
+			} catch (err) {
+				$("message").textContent = err.message || "That address doesn't look right.";
+				return;
+			}
+			if (!state.live) {
+				$("message").textContent = "The tunnel address hasn't loaded yet — try again in a moment.";
+				return;
+			}
+			location.href = state.live.url.replace(/\/$/, "") + "/?goto=" + encodeURIComponent(url);
+		}
+
+		$("go").addEventListener("submit", (event) => {
+			event.preventDefault();
+			submit();
+		});
+
+		async function loadLive() {
+			try {
+				const res = await fetch("live.json?t=" + Date.now(), { cache: "no-store" });
+				if (!res.ok) throw new Error("live.json " + res.status);
+				const live = await res.json();
+				if (!live.url) throw new Error("missing url");
+				state.live = live;
+				$("home").href = live.url;
+				$("updated").textContent = timeAgo(live.updatedAt);
+				$("updated").title = new Date(live.updatedAt).toLocaleString();
+				setStatus("online", "tunnel online");
+				if (goto) {
+					$("target").value = goto;
+					submit();
+				}
+			} catch (err) {
+				setStatus("offline", "starting…");
+				$("message").textContent =
+					"The live tunnel address could not be loaded. Refresh in a moment — a renewal runs automatically.";
+			}
+		}
+
+		setInterval(() => {
+			if (state.live) $("updated").textContent = timeAgo(state.live.updatedAt);
+		}, 30000);
+
+		loadLive();
+	</script>
+</body>
+</html>

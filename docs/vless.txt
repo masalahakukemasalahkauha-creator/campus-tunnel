@@ -1,0 +1,1 @@
+vless://fa11a6b1-8d31-43b4-8d8e-ca3b9618e565@forth-pontiac-premiere-turner.trycloudflare.com:443?encryption=none&security=tls&sni=forth-pontiac-premiere-turner.trycloudflare.com&type=ws&host=forth-pontiac-premiere-turner.trycloudflare.com&path=%2Fd47329b934bbaca1320285dc#Campus-Tunnel

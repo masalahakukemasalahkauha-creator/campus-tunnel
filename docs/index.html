@@ -4,7 +4,7 @@
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta name="robots" content="noindex" />
-	<title>Ελευθερία — Access</title>
+	<title>Eleftheria — Access</title>
 	<style>
 		:root { color-scheme: dark; --bg:#060a0c; --text:#eef5f3; --muted:#92a7a9; --accent:#c7f56a; --line:rgba(158,200,210,.18); }
 		* { box-sizing: border-box; }
@@ -40,7 +40,7 @@
 </head>
 <body>
 <div class="shell">
-	<header><div class="brand"><span class="mark">ΕΛ</span><span>Ελευθερία</span></div></header>
+	<header><div class="brand"><span class="mark">EL</span><span>Eleftheria</span></div></header>
 	<main>
 		<p class="eyebrow">personal access</p>
 		<h1>Enter your code.</h1>
@@ -98,7 +98,7 @@
 		const host = cfg.host;
 		return "vless://" + cfg.uuid + "@" + host + ":" + (cfg.port || 443) +
 			"?encryption=none&security=tls&sni=" + host + "&type=ws&host=" + host +
-			"&path=" + encodeURIComponent(cfg.path) + "#" + encodeURIComponent("Ελευθερία");
+			"&path=" + encodeURIComponent(cfg.path) + "#" + encodeURIComponent("Eleftheria");
 	}
 
 	async function getConfig(code) {

@@ -1,0 +1,86 @@
+name: tunnel
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: campus-tunnel
+  cancel-in-progress: true
+
+jobs:
+  tunnel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install cloudflared
+        run: |
+          curl -fsSL -o cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x cloudflared
+          ./cloudflared --version
+
+      - name: Start Scramjet server
+        run: |
+          nohup node server.js > server.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:3030/healthz >/dev/null 2>&1; then
+              echo "server is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat server.log
+          exit 1
+
+      - name: Start cloudflared quick tunnel
+        run: |
+          for attempt in 1 2 3; do
+            : > cloudflared.log
+            nohup ./cloudflared tunnel --url http://127.0.0.1:3030 --no-autoupdate > cloudflared.log 2>&1 &
+            for i in $(seq 1 45); do
+              URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' cloudflared.log | grep -v '^https://api\.' | head -n 1 || true)
+              if [ -n "$URL" ]; then
+                break 2
+              fi
+              sleep 2
+            done
+            echo "cloudflared attempt $attempt did not produce a URL"
+            cat cloudflared.log
+            pkill -f 'cloudflared tunnel' || true
+            sleep 3
+          done
+          if [ -z "$URL" ]; then
+            echo "could not start cloudflared"
+            exit 1
+          fi
+          echo "TUNNEL_URL=$URL" >> "$GITHUB_ENV"
+          echo "$URL" > tunnel-url.txt
+          {
+            echo "### Campus Tunnel is up"
+            echo ""
+            echo "$URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+          curl -fsS "$URL/healthz" -o /dev/null -w "healthz HTTP %{http_code}\n"
+
+      - name: Publish tunnel URL
+        uses: actions/upload-artifact@v4
+        with:
+          name: tunnel-url
+          path: tunnel-url.txt
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Keep the tunnel running
+        run: sleep 20500

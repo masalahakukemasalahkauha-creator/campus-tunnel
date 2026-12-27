@@ -1,0 +1,17 @@
+{
+	"name": "campus-tunnel",
+	"version": "1.0.0",
+	"private": true,
+	"description": "A Scramjet web proxy that runs on a GitHub Actions runner and is exposed through a Cloudflare quick tunnel.",
+	"type": "module",
+	"main": "server.js",
+	"scripts": {
+		"start": "node server.js"
+	},
+	"license": "AGPL-3.0-only",
+	"dependencies": {
+		"@mercuryworkshop/proxy-bootstrap": "0.0.5",
+		"@mercuryworkshop/wisp-js": "0.4.1",
+		"express": "4.21.2"
+	}
+}

@@ -169,8 +169,26 @@ jobs:
             sleep 3
           done
 
-      - name: Keep the tunnel running (4h 15m)
-        run: sleep 15300
+      - name: Watch the tunnel for 4h 15m, hand over early if it fails
+        run: |
+          set -u
+          deadline=$(( $(date +%s) + 15300 ))
+          misses=0
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            sleep 30
+            if curl -fsS -m 10 http://127.0.0.1:3030/healthz >/dev/null 2>&1 \
+              && curl -fsS -m 15 "$TUNNEL_URL/healthz" >/dev/null 2>&1; then
+              misses=0
+            else
+              misses=$(( misses + 1 ))
+              echo "health check miss $misses"
+              if [ "$misses" -ge 2 ]; then
+                echo "tunnel failed two checks in a row; handing over early"
+                break
+              fi
+            fi
+          done
+          echo "watchdog finished"
 
       - name: Hand over to a fresh tunnel
         env:

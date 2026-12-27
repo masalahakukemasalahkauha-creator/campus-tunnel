@@ -19,18 +19,22 @@ student -> GitHub Pages portal (stable)
         -> GitHub Actions runner: Scramjet + Wisp -> blocked site
 ```
 
-- The `tunnel` workflow has a cheap **check job every 30 minutes** (plus manual dispatch).
-  It reads `docs/live.json`, calls the tunnel's `/healthz`, and skips if the tunnel is
-  healthy and under 3 h 50 m old.
+- Every tunnel job watches its own health every 30 seconds (local server + public
+  `/healthz`). Two misses in a row make it hand over early. After 4 h 15 m it hands over
+  by dispatching a fresh run with its job-scoped `GITHUB_TOKEN`; the old job stays alive
+  for another 80 minutes while the new URL is published.
+- The `tunnel` workflow also has a cheap **check job every 30 minutes** (plus manual
+  dispatch) as a backup watchdog. It reads `docs/live.json`, calls the tunnel's
+  `/healthz`, and skips if the tunnel is healthy and under 4 h 26 m old.
 - Otherwise it starts a fresh runner, Scramjet server and cloudflared tunnel, then commits
   the new URL to `docs/live.json`. GitHub Pages serves the portal from `docs/`.
 - The portal reads `docs/live.json` from both GitHub Pages and GitHub raw and uses whichever
   copy is newest, so a slow Pages rebuild does not leave students on an old address.
-- Each tunnel job sleeps 20,500 s (~5 h 42 m, inside the 6 h hosted-runner limit).
-  A new tunnel is started after ~4 h, so the old one is still up for ~1 h 40 m while
-  students move to the new address.
-- If a tunnel dies early, the health check notices and the next scheduled run replaces it
-  (usually within 30 minutes).
+- A new tunnel starts after 4 h 15 m, so the old one is still up while students move to
+  the new address (about 80 minutes of overlap; each job stays inside the 6 h hosted-runner
+  limit).
+- If the server or tunnel stops answering, the in-job watchdog hands over within about a
+  minute instead of waiting for the schedule.
 
 There is no single permanent `trycloudflare.com` hostname: those are per-process random
 hostnames. The **GitHub Pages URL is the stable address** and always points at the current one.

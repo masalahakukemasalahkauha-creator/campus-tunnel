@@ -1,10 +1,10 @@
-# Campus Tunnel
+# Eleftheria
 
 An access-code-gated VLESS relay, running on GitHub Actions, with a small Windows client and a code-entry page for phones.
 
 ## How access works
 
-1. A student runs the Campus Tunnel installer and enters their personal access code once.
+1. A student runs the Eleftheria installer and enters their personal access code once.
 2. The client reads the public `docs/live.json` pointer to find the current gateway.
 3. It sends `POST /api/config` with the code. The gateway hashes the code and looks it up in the
    `STUDENT_KEYS` Actions secret.

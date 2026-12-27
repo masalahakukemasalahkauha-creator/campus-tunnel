@@ -146,6 +146,80 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      - name: Start VLESS relay (Xray)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o xray.zip https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-linux-64.zip
+          unzip -qo xray.zip -d xray
+          chmod +x xray/xray
+          ./xray/xray version
+          RELAY_UUID=$(cat /proc/sys/kernel/random/uuid)
+          RELAY_PATH="/$(openssl rand -hex 12)"
+          echo "RELAY_UUID=$RELAY_UUID" >> "$GITHUB_ENV"
+          echo "RELAY_PATH=$RELAY_PATH" >> "$GITHUB_ENV"
+          cat > xray-server.json <<EOF
+          {
+            "log": {"loglevel": "warning"},
+            "inbounds": [{
+              "listen": "127.0.0.1",
+              "port": 10000,
+              "protocol": "vless",
+              "settings": {"clients": [{"id": "$RELAY_UUID"}], "decryption": "none"},
+              "streamSettings": {"network": "ws", "wsSettings": {"path": "$RELAY_PATH"}}
+            }],
+            "outbounds": [{"protocol": "freedom", "settings": {}}]
+          }
+          EOF
+          nohup ./xray/xray run -c xray-server.json > xray.log 2>&1 &
+          for i in $(seq 1 20); do
+            if (exec 3<>/dev/tcp/127.0.0.1/10000) 2>/dev/null; then
+              echo "xray is listening"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat xray.log
+          exit 1
+
+      - name: Start VLESS cloudflared tunnel
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            : > cloudflared-vless.log
+            nohup ./cloudflared tunnel --url http://127.0.0.1:10000 --no-autoupdate > cloudflared-vless.log 2>&1 &
+            for i in $(seq 1 45); do
+              VLESS_URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' cloudflared-vless.log | grep -v '^https://api\.' | head -n 1 || true)
+              if [ -n "$VLESS_URL" ]; then
+                break 2
+              fi
+              sleep 2
+            done
+            echo "vless cloudflared attempt $attempt did not produce a URL"
+            cat cloudflared-vless.log
+            pkill -f 'cloudflared tunnel --url http://127.0.0.1:10000' || true
+            sleep 3
+          done
+          if [ -z "${VLESS_URL:-}" ]; then
+            exit 1
+          fi
+          RELAY_HOST=${VLESS_URL#https://}
+          READY=0
+          for i in $(seq 1 45); do
+            code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "https://$RELAY_HOST/" || true)
+            if [ "$code" != "000" ] && [ "$code" != "502" ] && [ "$code" != "530" ]; then
+              READY=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "vless tunnel never became reachable (last HTTP $code)"
+            cat cloudflared-vless.log
+            exit 1
+          fi
+          echo "RELAY_HOST=$RELAY_HOST" >> "$GITHUB_ENV"
+          echo "relay is reachable at $RELAY_HOST (HTTP $code)"
+
       - name: Publish live URL to the portal
         run: |
           set -euo pipefail
@@ -155,19 +229,25 @@ jobs:
               git reset --hard origin/main
             }
             node -e 'require("fs").writeFileSync("docs/live.json", JSON.stringify({url: process.env.TUNNEL_URL, updatedAt: new Date().toISOString(), runId: process.env.GITHUB_RUN_ID, runUrl: `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`}, null, 2) + "\n")'
+            node -e 'require("fs").writeFileSync("docs/relay.json", JSON.stringify({host: process.env.RELAY_HOST, port: 443, uuid: process.env.RELAY_UUID, path: process.env.RELAY_PATH, updatedAt: new Date().toISOString(), runId: process.env.GITHUB_RUN_ID, runUrl: `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`}, null, 2) + "\n")'
+            node tools/make-subscription.mjs
+            node tools/make-qr.mjs
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add docs/live.json
-            git commit -m "Update live tunnel URL (run ${GITHUB_RUN_ID})" >/dev/null 2>&1 || true
+            git add docs/live.json docs/relay.json docs/vless.txt docs/sub.txt docs/qr.svg
+            git commit -m "Update live tunnel URLs (run ${GITHUB_RUN_ID})" >/dev/null 2>&1 || true
             git push origin HEAD:main
           }
+          published=0
           for attempt in 1 2 3; do
             if publish; then
+              published=1
               echo "published live URL"
               break
             fi
             sleep 3
           done
+          [ "$published" = "1" ] || exit 1
 
       - name: Watch the tunnel for 4h 15m, hand over early if it fails
         run: |
@@ -177,7 +257,9 @@ jobs:
           while [ "$(date +%s)" -lt "$deadline" ]; do
             sleep 30
             if curl -fsS -m 10 http://127.0.0.1:3030/healthz >/dev/null 2>&1 \
-              && curl -fsS -m 15 "$TUNNEL_URL/healthz" >/dev/null 2>&1; then
+              && curl -fsS -m 15 "$TUNNEL_URL/healthz" >/dev/null 2>&1 \
+              && pgrep -f 'xray/xray run -c xray-server.json' >/dev/null 2>&1 \
+              && pgrep -f 'cloudflared tunnel --url http://127.0.0.1:10000' >/dev/null 2>&1; then
               misses=0
             else
               misses=$(( misses + 1 ))
@@ -232,4 +314,6 @@ jobs:
           path: |
             server.log
             cloudflared.log
+            xray.log
+            cloudflared-vless.log
           if-no-files-found: ignore

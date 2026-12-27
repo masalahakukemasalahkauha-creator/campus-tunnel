@@ -72,7 +72,20 @@ jobs:
             echo ""
             echo "$URL"
           } >> "$GITHUB_STEP_SUMMARY"
-          curl -fsS "$URL/healthz" -o /dev/null -w "healthz HTTP %{http_code}\n"
+          HEALTHY=0
+          for i in $(seq 1 45); do
+            if curl -fsS "$URL/healthz" -o /dev/null; then
+              HEALTHY=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$HEALTHY" -ne 1 ]; then
+            echo "tunnel URL did not become healthy"
+            cat cloudflared.log
+            exit 1
+          fi
+          echo "tunnel is healthy"
 
       - name: Publish tunnel URL
         uses: actions/upload-artifact@v4

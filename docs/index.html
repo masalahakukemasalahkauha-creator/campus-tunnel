@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="el">
+<html lang="en">
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta name="robots" content="noindex" />
-	<title>Φοιτητική Πρόσβαση</title>
+	<title>Ελευθερία — Access</title>
 	<style>
 		:root { color-scheme: dark; --bg:#060a0c; --text:#eef5f3; --muted:#92a7a9; --accent:#c7f56a; --line:rgba(158,200,210,.18); }
 		* { box-sizing: border-box; }
@@ -40,35 +40,35 @@
 </head>
 <body>
 <div class="shell">
-	<header><div class="brand"><span class="mark">ΦΠ</span><span>Φοιτητική Πρόσβαση</span></div></header>
+	<header><div class="brand"><span class="mark">ΕΛ</span><span>Ελευθερία</span></div></header>
 	<main>
-		<p class="eyebrow">προσωπική πρόσβαση</p>
-		<h1>Βάλε τον κωδικό σου.</h1>
-		<p class="lead">Κάθε φοιτητής έχει τον δικό του κωδικό. Η σελίδα ζητά με αυτόν τον κωδικό τη δική σου σύνδεση — τίποτα δεν είναι δημόσιο.</p>
+		<p class="eyebrow">personal access</p>
+		<h1>Enter your code.</h1>
+		<p class="lead">Every student has a personal code. It gives you your own connection — nothing is public.</p>
 		<form id="form" autocomplete="off">
-			<input id="code" type="text" spellcheck="false" placeholder="Ο κωδικός σου" aria-label="Κωδικός πρόσβασης" required />
-			<button type="submit" id="submit">Πάρε τη σύνδεσή μου →</button>
+			<input id="code" type="text" spellcheck="false" placeholder="Your code" aria-label="Access code" required />
+			<button type="submit" id="submit">Get my connection →</button>
 		</form>
 		<p id="msg" class="msg" role="status"></p>
 
 		<section id="card" class="card">
-			<h2>Η σύνδεσή σου</h2>
-			<p class="small">Αντίγραψε τη σύνδεση που εμφανίστηκε και χρησιμοποίησέ την στην εφαρμογή του κινητού σου.</p>
+			<h2>Your connection</h2>
+			<p class="small">Copy the connection shown and use it in the app on your phone.</p>
 			<textarea id="vless" class="linkbox" readonly spellcheck="false"></textarea>
 			<div class="row">
-				<button type="button" id="copy" style="min-height:44px;padding:0 16px;font-size:14px">Αντιγραφή σύνδεσης</button>
-				<button type="button" id="refresh" style="min-height:44px;padding:0 16px;font-size:14px;background:transparent;color:var(--text);border:1px solid var(--line)">Νέα σύνδεση</button>
+				<button type="button" id="copy" style="min-height:44px;padding:0 16px;font-size:14px">Copy connection</button>
+				<button type="button" id="refresh" style="min-height:44px;padding:0 16px;font-size:14px;background:transparent;color:var(--text);border:1px solid var(--line)">New connection</button>
 			</div>
 			<p class="small" id="when" style="margin-top:14px"></p>
 			<ol class="steps">
-				<li><b>Android:</b> εγκατέστησε την εφαρμογή από το πακέτο κινητού, αντίγραψε τη σύνδεση, άνοιξε την εφαρμογή → + → προσθήκη από το πρόχειρο → σύνδεση.</li>
-				<li><b>iPhone:</b> εγκατέστησε μια συμβατή εφαρμογή από το App Store (π.χ. sing-box), εισήγαγε τη σύνδεση και πάτησε σύνδεση.</li>
-				<li><b>Windows:</b> τρέξε το πρόγραμμα εγκατάστασης και βάλε τον κωδικό όταν σου ζητηθεί — αυτή η σελίδα δεν χρειάζεται.</li>
+				<li><b>Android:</b> install the app from the phone kit, copy the connection, open the app → + → add from clipboard → connect.</li>
+				<li><b>iPhone:</b> install a compatible app from the App Store (e.g. sing-box), import the connection and tap connect.</li>
+				<li><b>Windows:</b> run the installer and enter your code when asked — you don't need this page.</li>
 			</ol>
-			<p class="small">Η σύνδεση ανανεώνεται μόνη της κάθε λίγες ώρες. Αν σταματήσει να δουλεύει, γύρνα σε αυτή τη σελίδα με τον ίδιο κωδικό και πάτησε <b>Νέα σύνδεση</b>.</p>
+			<p class="small">The connection renews itself every few hours. If it stops working, come back to this page with the same code and tap <b>New connection</b>.</p>
 		</section>
 	</main>
-	<footer>Η πρόσβαση είναι προσωπική. Μην μοιράζεσαι τον κωδικό σου. Αν διαρρεύσει, ζήτησε από τον διαχειριστή να τον ανακαλέσει.</footer>
+	<footer>Access is personal. Don't share your code. If it leaks, ask the admin to revoke it.</footer>
 </div>
 
 <script>
@@ -98,7 +98,7 @@
 		const host = cfg.host;
 		return "vless://" + cfg.uuid + "@" + host + ":" + (cfg.port || 443) +
 			"?encryption=none&security=tls&sni=" + host + "&type=ws&host=" + host +
-			"&path=" + encodeURIComponent(cfg.path) + "#" + encodeURIComponent("Φοιτητική Πρόσβαση");
+			"&path=" + encodeURIComponent(cfg.path) + "#" + encodeURIComponent("Ελευθερία");
 	}
 
 	async function getConfig(code) {
@@ -124,41 +124,41 @@
 	async function load() {
 		if (busy) return;
 		const code = $("code").value.trim();
-		if (!code) { setMsg("Συμπλήρωσε πρώτα τον κωδικό σου."); $("code").focus(); return; }
+		if (!code) { setMsg("Enter your code first."); $("code").focus(); return; }
 		busy = true;
 		$("submit").disabled = true;
-		$("submit").textContent = "Έλεγχος…";
+		$("submit").textContent = "Checking…";
 		setMsg("");
 		try {
 			const cfg = await getConfig(code);
 			localStorage.setItem("campusTunnelCode", code);
 			$("vless").value = makeLink(cfg);
 			$("card").style.display = "block";
-			$("when").textContent = "Η σύνδεση ανακτήθηκε: " + new Date(cfg.updatedAt || Date.now()).toLocaleString("el-GR") + ".";
+			$("when").textContent = "Connection received: " + new Date(cfg.updatedAt || Date.now()).toLocaleString() + ".";
 			setMsg("");
 		} catch (err) {
 			if (err && err.kind === "invalid") {
 				localStorage.removeItem("campusTunnelCode");
-				setMsg("Ο κωδικός δεν είναι έγκυρος ή έχει ανακληθεί.");
+				setMsg("That code is not valid or has been revoked.");
 			} else if (err && err.kind === "limited") {
-				setMsg("Πάρα πολλές λάθος προσπάθειες από αυτό το δίκτυο. Περίμενε λίγα λεπτά και δοκίμασε ξανά.");
+				setMsg("Too many wrong attempts from this network. Wait a few minutes and try again.");
 			} else if (err && err.kind === "starting") {
-				setMsg("Η υπηρεσία ξεκινά ακόμα. Περίμενε λίγο και πάτησε ξανά το κουμπί.");
+				setMsg("The service is still starting. Wait a moment and press the button again.");
 			} else {
-				setMsg("Δεν ήταν δυνατή η σύνδεση με την υπηρεσία. Δοκίμασε ξανά σε λίγο. (" + (err && err.message || err) + ")");
+				setMsg("Could not reach the service. Try again in a moment. (" + (err && err.message || err) + ")");
 			}
 			gateway = null;
 		} finally {
 			busy = false;
 			$("submit").disabled = false;
-			$("submit").textContent = "Πάρε τη σύνδεσή μου →";
+			$("submit").textContent = "Get my connection →";
 		}
 	}
 
 	$("form").addEventListener("submit", (e) => { e.preventDefault(); load(); });
 	$("refresh").addEventListener("click", load);
 	$("copy").addEventListener("click", async () => {
-		try { await navigator.clipboard.writeText($("vless").value); $("copy").textContent = "Αντιγράφηκε ✓"; setTimeout(() => $("copy").textContent = "Αντιγραφή σύνδεσης", 1500); }
+		try { await navigator.clipboard.writeText($("vless").value); $("copy").textContent = "Copied ✓"; setTimeout(() => $("copy").textContent = "Copy connection", 1500); }
 		catch (e) { $("vless").select(); document.execCommand("copy"); }
 	});
 

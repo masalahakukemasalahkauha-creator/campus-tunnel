@@ -24,6 +24,8 @@ student -> GitHub Pages portal (stable)
   healthy and under 3 h 50 m old.
 - Otherwise it starts a fresh runner, Scramjet server and cloudflared tunnel, then commits
   the new URL to `docs/live.json`. GitHub Pages serves the portal from `docs/`.
+- The portal reads `docs/live.json` from both GitHub Pages and GitHub raw and uses whichever
+  copy is newest, so a slow Pages rebuild does not leave students on an old address.
 - Each tunnel job sleeps 20,500 s (~5 h 42 m, inside the 6 h hosted-runner limit).
   A new tunnel is started after ~4 h, so the old one is still up for ~1 h 40 m while
   students move to the new address.

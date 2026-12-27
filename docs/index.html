@@ -202,12 +202,28 @@
 			submit();
 		});
 
+		const LIVE_SOURCES = [
+			"live.json",
+			"https://raw.githubusercontent.com/masalahakukemasalahkauha-creator/campus-tunnel/main/docs/live.json",
+		];
+
+		async function fetchLive(source) {
+			const res = await fetch(source + "?t=" + Date.now(), { cache: "no-store" });
+			if (!res.ok) throw new Error(source + " " + res.status);
+			const live = await res.json();
+			if (!live.url) throw new Error("missing url");
+			return live;
+		}
+
 		async function loadLive() {
 			try {
-				const res = await fetch("live.json?t=" + Date.now(), { cache: "no-store" });
-				if (!res.ok) throw new Error("live.json " + res.status);
-				const live = await res.json();
-				if (!live.url) throw new Error("missing url");
+				const results = await Promise.allSettled(LIVE_SOURCES.map(fetchLive));
+				const lives = results
+					.filter((result) => result.status === "fulfilled")
+					.map((result) => result.value);
+				if (!lives.length) throw new Error("no live source");
+				lives.sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+				const live = lives[0];
 				state.live = live;
 				$("home").href = live.url;
 				$("updated").textContent = timeAgo(live.updatedAt);

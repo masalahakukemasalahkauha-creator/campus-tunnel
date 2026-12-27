@@ -97,3 +97,13 @@ jobs:
 
       - name: Keep the tunnel running
         run: sleep 20500
+
+      - name: Upload tunnel logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tunnel-logs
+          path: |
+            server.log
+            cloudflared.log
+          if-no-files-found: ignore

@@ -12,7 +12,9 @@ wisp.options.port_whitelist = [80, 443];
 wisp.options.allow_direct_ip = false;
 wisp.options.allow_private_ips = false;
 wisp.options.allow_loopback_ips = false;
-wisp.options.stream_limit_per_host = 64;
+// wisp-js 0.4.1 iterates its plain-object streams map with for..of when a
+// per-host limit is set, which throws an unhandled rejection and kills Node.
+wisp.options.stream_limit_per_host = -1;
 wisp.options.stream_limit_total = 1024;
 
 // proxy-bootstrap@0.0.5 auto-selects the newest package for each major

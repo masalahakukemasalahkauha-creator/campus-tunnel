@@ -1,80 +1,55 @@
 # Campus Tunnel
 
-A self-renewing browser proxy for students on this network, built on Scramjet + Wisp and hosted on GitHub Actions.
+An access-code-gated VLESS relay, running on GitHub Actions, with a small Windows client and a code-entry page for phones.
 
-**Student portal (stable link):**
-<https://masalahakukemasalahkauha-creator.github.io/campus-tunnel/>
+## How access works
 
-Open the portal, type a blocked site (for example `krillion.io`), and press **Open site**. Scramjet loads the page inside the portal tab and keeps its links proxied. No install or browser extension is needed.
+1. A student runs the Campus Tunnel installer and enters their personal access code once.
+2. The client reads the public `docs/live.json` pointer to find the current gateway.
+3. It sends `POST /api/config` with the code. The gateway hashes the code and looks it up in the
+   `STUDENT_KEYS` Actions secret.
+4. On success it returns **only that student's** VLESS UUID plus the current relay host/path.
+5. The client writes an Xray config and opens a dedicated Chrome/Edge window with a local proxy.
+   Every 60 seconds it asks the gateway again, so rotation and revocation are picked up.
 
-You can also share a direct link to a site:
-`https://masalahakukemasalahkauha-creator.github.io/campus-tunnel/?goto=https%3A%2F%2Fkrillion.io`
+`STUDENT_KEYS` is never in the repo or installer. It is a JSON array of
+`{ "name": "student-01", "code": "…", "uuid": "…" }` entries in repository Actions secrets.
+The admin copy lives outside the repo in `CampusTunnel-Admin/keys.json` (do not commit it).
 
-## How it stays alive
+The gateway rejects wrong codes (401) and rate-limits repeated failures per client (429). The
+public repo contains the gateway source and workflow — that is fine; no credentials are there.
 
-```
-student -> GitHub Pages portal (stable)
-        -> docs/live.json (current tunnel address)
-        -> https://<random>.trycloudflare.com  [Cloudflare quick tunnel]
-        -> GitHub Actions runner: Scramjet + Wisp -> blocked site
-```
+## Revoke / rotate
 
-- Every tunnel job watches its own health every 30 seconds (local server + public
-  `/healthz`). Two misses in a row make it hand over early. After 4 h 15 m it hands over
-  by dispatching a fresh run with its job-scoped `GITHUB_TOKEN`; the old job stays alive
-  for another 80 minutes while the new URL is published.
-- The `tunnel` workflow also has a cheap **check job every 30 minutes** (plus manual
-  dispatch) as a backup watchdog. It reads `docs/live.json`, calls the tunnel's
-  `/healthz`, and skips if the tunnel is healthy and under 4 h 26 m old.
-- Otherwise it starts a fresh runner, Scramjet server and cloudflared tunnel, then commits
-  the new URL to `docs/live.json`. GitHub Pages serves the portal from `docs/`.
-- The portal reads `docs/live.json` from both GitHub Pages and GitHub raw and uses whichever
-  copy is newest, so a slow Pages rebuild does not leave students on an old address.
-- A new tunnel starts after 4 h 15 m, so the old one is still up while students move to
-  the new address (about 80 minutes of overlap; each job stays inside the 6 h hosted-runner
-  limit).
-- If the server or tunnel stops answering, the in-job watchdog hands over within about a
-  minute instead of waiting for the schedule.
+- Remove or replace an entry in `CampusTunnel-Admin/keys.json`, then:
+  ```powershell
+  Get-Content .\CampusTunnel-Admin\keys.json -Raw | gh secret set STUDENT_KEYS -R masalahakukemasalahkauha-creator/campus-tunnel
+  gh workflow run tunnel.yml -R masalahakukemasalahkauha-creator/campus-tunnel --ref main -f force=true
+  ```
+- To rotate everything, generate a new `STUDENT_KEYS`, update the secret, force a new run and give
+  students the new codes. Cancel old runs so they stop serving old identities quickly.
+- Pausing the whole service: `gh variable set TUNNEL_PAUSED -R <repo> -b true` and cancel runs
+  (the `tools/stop-tunnel.ps1` helper does this). Resume with `tools/start-tunnel.ps1`.
 
-There is no single permanent `trycloudflare.com` hostname: those are per-process random
-hostnames. The **GitHub Pages URL is the stable address** and always points at the current one.
+## Public surface
 
-## Control
+After the auth fix the public repo contains:
 
-From PowerShell in this folder:
+- `docs/live.json` — only the current gateway URL and rotation timestamp (no credentials)
+- `docs/index.html` — a page where a student enters a code and receives their own VLESS link
+- workflow source, gateway source, and server logs/artifacts (no codes; secret values are masked)
 
-```powershell
-.\tools\start-tunnel.ps1    # resume + force a fresh tunnel now, wait for URL, open it
-.\tools\stop-tunnel.ps1     # pause: sets TUNNEL_PAUSED=true and cancels active runs
-```
+Removed from public docs: `relay.json` (host/UUID/path), `sub.txt`, `vless.txt`, `qr.svg`.
+Old rotations in git history only contain identifiers that are already dead.
 
-Equivalents with the GitHub CLI:
+## Notes
 
-```powershell
-gh variable set TUNNEL_PAUSED -R masalahakukemasalahkauha-creator/campus-tunnel -b false
-gh workflow run tunnel.yml -R masalahakukemasalahkauha-creator/campus-tunnel --ref main -f force=true
-gh variable set TUNNEL_PAUSED -R masalahakukemasalahkauha-creator/campus-tunnel -b true
-gh run list -R masalahakukemasalahkauha-creator/campus-tunnel --workflow tunnel.yml --limit 10
-```
-
-- A manual `workflow_dispatch` without `force=true` behaves like a scheduled check:
-  it only starts a tunnel if the current one is unhealthy or old.
-- `TUNNEL_PAUSED=true` only blocks scheduled starts; a manual `force=true` dispatch still starts one.
-- The workflow artifacts `tunnel-url` (current URL) and `tunnel-logs` (`server.log`,
-  `cloudflared.log`) are kept per run for diagnosis.
-
-## Notes and limits
-
-- The repo is **public** so standard GitHub-hosted Actions minutes and GitHub Pages are free.
-  It contains no secrets. Run logs and `docs/live.json` are public — do not put student data
-  or private URLs in issues/logs.
-- The Scramjet/Wisp endpoint is on a random `trycloudflare.com` hostname. Wisp is restricted
-  to TCP ports 80 and 443, UDP off, no direct-IP, private or loopback destinations, a total
-  stream cap, and WARN-level logging.
-- This is best-effort, not an SLA: GitHub may delay scheduled runs or change free quotas.
-  Sites that block datacenter IPs or need Widevine DRM may not work.
-- Please use it respectfully — it is one shared egress and GitHub's fair-use expectations apply.
-
-Built on [Scramjet](https://github.com/MercuryWorkshop/scramjet) (AGPL-3.0), Wisp, and the
-`create-proxy-app` starter template. `server.js` pins proxy-bootstrap 0.0.5 to the stable
-Scramjet 2.1.0 line and avoids a wisp-js 0.4.1 per-host-limit crash.
+- The gateway replaces the earlier Scramjet web portal. `/` is 404; the only API is
+  `/healthz` and the code-gated `/api/config`.
+- Each access code has its own Xray UUID. Revoking a code removes that UUID on the next run;
+  other students keep working.
+- Rotation and health watchdog behaviour is unchanged: a run hands over at ~4h15m, and an
+  in-job watchdog hands over early after two failed health checks.
+- The old `CampusTunnel-Mobile/sub.txt` subscription is gone; phones use the access page at
+  `https://masalahakukemasalahkauha-creator.github.io/campus-tunnel/` with their code.
+- Built on Xray-core (MPL-2.0) and Cloudflare quick tunnels; GitHub Actions fair-use applies.

@@ -82,7 +82,9 @@ jobs:
           chmod +x cloudflared
           ./cloudflared --version
 
-      - name: Start Scramjet server
+      - name: Start authenticated gateway
+        env:
+          STUDENT_KEYS: ${{ secrets.STUDENT_KEYS }}
         run: |
           nohup node server.js > server.log 2>&1 &
           for i in $(seq 1 90); do
@@ -147,15 +149,17 @@ jobs:
           if-no-files-found: error
 
       - name: Start VLESS relay (Xray)
+        env:
+          STUDENT_KEYS: ${{ secrets.STUDENT_KEYS }}
         run: |
           set -euo pipefail
           curl -fsSL -o xray.zip https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-linux-64.zip
           unzip -qo xray.zip -d xray
           chmod +x xray/xray
           ./xray/xray version
-          RELAY_UUID=$(cat /proc/sys/kernel/random/uuid)
+          CLIENTS_JSON=$(node -e 'const k=JSON.parse(process.env.STUDENT_KEYS || "[]"); if (!Array.isArray(k) || k.length === 0) process.exit(1); console.log(JSON.stringify(k.map((e) => ({id: e.uuid}))))')
+          echo "loaded $(printf '%s' "$CLIENTS_JSON" | jq length) VLESS clients from STUDENT_KEYS"
           RELAY_PATH="/$(openssl rand -hex 12)"
-          echo "RELAY_UUID=$RELAY_UUID" >> "$GITHUB_ENV"
           echo "RELAY_PATH=$RELAY_PATH" >> "$GITHUB_ENV"
           cat > xray-server.json <<EOF
           {
@@ -164,7 +168,7 @@ jobs:
               "listen": "127.0.0.1",
               "port": 10000,
               "protocol": "vless",
-              "settings": {"clients": [{"id": "$RELAY_UUID"}], "decryption": "none"},
+              "settings": {"clients": $CLIENTS_JSON, "decryption": "none"},
               "streamSettings": {"network": "ws", "wsSettings": {"path": "$RELAY_PATH"}}
             }],
             "outbounds": [{"protocol": "freedom", "settings": {}}]
@@ -219,6 +223,7 @@ jobs:
           fi
           echo "RELAY_HOST=$RELAY_HOST" >> "$GITHUB_ENV"
           echo "relay is reachable at $RELAY_HOST (HTTP $code)"
+          RELAY_HOST="$RELAY_HOST" node -e 'require("fs").writeFileSync("relay-state.json", JSON.stringify({host: process.env.RELAY_HOST, path: process.env.RELAY_PATH, updatedAt: new Date().toISOString(), runId: process.env.GITHUB_RUN_ID}) + "\n")'
 
       - name: Publish live URL to the portal
         run: |
@@ -229,13 +234,10 @@ jobs:
               git reset --hard origin/main
             }
             node -e 'require("fs").writeFileSync("docs/live.json", JSON.stringify({url: process.env.TUNNEL_URL, updatedAt: new Date().toISOString(), runId: process.env.GITHUB_RUN_ID, runUrl: `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`}, null, 2) + "\n")'
-            node -e 'require("fs").writeFileSync("docs/relay.json", JSON.stringify({host: process.env.RELAY_HOST, port: 443, uuid: process.env.RELAY_UUID, path: process.env.RELAY_PATH, updatedAt: new Date().toISOString(), runId: process.env.GITHUB_RUN_ID, runUrl: `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`}, null, 2) + "\n")'
-            node tools/make-subscription.mjs
-            node tools/make-qr.mjs
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add docs/live.json docs/relay.json docs/vless.txt docs/sub.txt docs/qr.svg
-            git commit -m "Update live tunnel URLs (run ${GITHUB_RUN_ID})" >/dev/null 2>&1 || true
+            git add docs/live.json
+            git commit -m "Update gateway pointer (run ${GITHUB_RUN_ID})" >/dev/null 2>&1 || true
             git push origin HEAD:main
           }
           published=0

@@ -1,4 +1,4 @@
-name: tunnel
+﻿name: tunnel
 
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ on:
   schedule:
     # Frequent, cheap health checks. A run starts a new tunnel only when the
     # published one is unhealthy or close to the runner's 6-hour time limit.
-    - cron: '*/30 * * * *'
+    - cron: '7,37 * * * *'
 
 permissions:
   contents: write

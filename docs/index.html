@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="el">
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta name="robots" content="noindex" />
-	<title>Campus Tunnel — Access</title>
+	<title>Φοιτητική Πρόσβαση</title>
 	<style>
 		:root { color-scheme: dark; --bg:#060a0c; --text:#eef5f3; --muted:#92a7a9; --accent:#c7f56a; --line:rgba(158,200,210,.18); }
 		* { box-sizing: border-box; }
@@ -17,7 +17,7 @@
 		.brand { display:flex; align-items:center; gap:11px; font-weight:650; }
 		.mark { width:28px; height:28px; border-radius:8px; display:grid; place-items:center; background:var(--accent); color:#071009; font:800 12px/1 ui-monospace,monospace; }
 		h1 { font-size:clamp(40px,7vw,76px); line-height:.98; letter-spacing:-.045em; margin:64px 0 20px; }
-		.lead { color:var(--muted); font-size:18px; line-height:1.6; max-width:610px; margin:0 0 28px; }
+		.lead { color:var(--muted); font-size:18px; line-height:1.6; max-width:640px; margin:0 0 28px; }
 		.eyebrow { color:var(--accent); text-transform:uppercase; letter-spacing:.16em; font-size:11.5px; font-weight:650; margin:0; }
 		form { display:flex; gap:10px; max-width:680px; }
 		input { flex:1; min-width:0; padding:17px 19px; border-radius:14px; border:1px solid var(--line); background:rgba(10,18,22,.82); color:var(--text); font:inherit; font-size:17px; outline:none; }
@@ -40,35 +40,35 @@
 </head>
 <body>
 <div class="shell">
-	<header><div class="brand"><span class="mark">CT</span><span>Campus Tunnel</span></div></header>
+	<header><div class="brand"><span class="mark">ΦΠ</span><span>Φοιτητική Πρόσβαση</span></div></header>
 	<main>
-		<p class="eyebrow">private access</p>
-		<h1>Enter your code.</h1>
-		<p class="lead">Each student gets a personal access code. This page collects your code and asks the gateway for your own VLESS identity — nothing is published in the open.</p>
+		<p class="eyebrow">προσωπική πρόσβαση</p>
+		<h1>Βάλε τον κωδικό σου.</h1>
+		<p class="lead">Κάθε φοιτητής έχει τον δικό του κωδικό. Η σελίδα ζητά με αυτόν τον κωδικό τη δική σου σύνδεση — τίποτα δεν είναι δημόσιο.</p>
 		<form id="form" autocomplete="off">
-			<input id="code" type="text" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Access code" required />
-			<button type="submit" id="submit">Get my config →</button>
+			<input id="code" type="text" spellcheck="false" placeholder="Ο κωδικός σου" aria-label="Κωδικός πρόσβασης" required />
+			<button type="submit" id="submit">Πάρε τη σύνδεσή μου →</button>
 		</form>
 		<p id="msg" class="msg" role="status"></p>
 
 		<section id="card" class="card">
-			<h2>Your connection</h2>
-			<p class="small">Copy the VLESS link below and use it with a VLESS-capable client.</p>
+			<h2>Η σύνδεσή σου</h2>
+			<p class="small">Αντίγραψε τη σύνδεση που εμφανίστηκε και χρησιμοποίησέ την στην εφαρμογή του κινητού σου.</p>
 			<textarea id="vless" class="linkbox" readonly spellcheck="false"></textarea>
 			<div class="row">
-				<button type="button" id="copy" style="min-height:44px;padding:0 16px;font-size:14px">Copy VLESS link</button>
-				<button type="button" id="refresh" style="min-height:44px;padding:0 16px;font-size:14px;background:transparent;color:var(--text);border:1px solid var(--line)">Get fresh config</button>
+				<button type="button" id="copy" style="min-height:44px;padding:0 16px;font-size:14px">Αντιγραφή σύνδεσης</button>
+				<button type="button" id="refresh" style="min-height:44px;padding:0 16px;font-size:14px;background:transparent;color:var(--text);border:1px solid var(--line)">Νέα σύνδεση</button>
 			</div>
 			<p class="small" id="when" style="margin-top:14px"></p>
 			<ol class="steps">
-				<li><b>Android:</b> install v2rayNG, copy this link, then open v2rayNG → + → add profile from clipboard → connect.</li>
-				<li><b>iPhone:</b> install a VLESS-capable app (e.g. sing-box or Shadowrocket), import the link, then connect.</li>
-				<li><b>Windows:</b> just run the Campus Tunnel installer and enter this code when asked — this page is optional.</li>
+				<li><b>Android:</b> εγκατέστησε την εφαρμογή από το πακέτο κινητού, αντίγραψε τη σύνδεση, άνοιξε την εφαρμογή → + → προσθήκη από το πρόχειρο → σύνδεση.</li>
+				<li><b>iPhone:</b> εγκατέστησε μια συμβατή εφαρμογή από το App Store (π.χ. sing-box), εισήγαγε τη σύνδεση και πάτησε σύνδεση.</li>
+				<li><b>Windows:</b> τρέξε το πρόγραμμα εγκατάστασης και βάλε τον κωδικό όταν σου ζητηθεί — αυτή η σελίδα δεν χρειάζεται.</li>
 			</ol>
-			<p class="small">The server address rotates every few hours. When your connection stops, come back to this page with the same code and press <b>Get fresh config</b> again.</p>
+			<p class="small">Η σύνδεση ανανεώνεται μόνη της κάθε λίγες ώρες. Αν σταματήσει να δουλεύει, γύρνα σε αυτή τη σελίδα με τον ίδιο κωδικό και πάτησε <b>Νέα σύνδεση</b>.</p>
 		</section>
 	</main>
-	<footer>Access is personal. Don't share your code. If it leaks, ask the admin to revoke it.</footer>
+	<footer>Η πρόσβαση είναι προσωπική. Μην μοιράζεσαι τον κωδικό σου. Αν διαρρεύσει, ζήτησε από τον διαχειριστή να τον ανακαλέσει.</footer>
 </div>
 
 <script>
@@ -94,11 +94,11 @@
 		return live[0].url.replace(/\/$/, "");
 	}
 
-	function makeVless(cfg) {
+	function makeLink(cfg) {
 		const host = cfg.host;
 		return "vless://" + cfg.uuid + "@" + host + ":" + (cfg.port || 443) +
 			"?encryption=none&security=tls&sni=" + host + "&type=ws&host=" + host +
-			"&path=" + encodeURIComponent(cfg.path) + "#Campus-Tunnel";
+			"&path=" + encodeURIComponent(cfg.path) + "#" + encodeURIComponent("Φοιτητική Πρόσβαση");
 	}
 
 	async function getConfig(code) {
@@ -124,41 +124,41 @@
 	async function load() {
 		if (busy) return;
 		const code = $("code").value.trim();
-		if (!code) { setMsg("Enter your access code first."); $("code").focus(); return; }
+		if (!code) { setMsg("Συμπλήρωσε πρώτα τον κωδικό σου."); $("code").focus(); return; }
 		busy = true;
 		$("submit").disabled = true;
-		$("submit").textContent = "Checking…";
+		$("submit").textContent = "Έλεγχος…";
 		setMsg("");
 		try {
 			const cfg = await getConfig(code);
 			localStorage.setItem("campusTunnelCode", code);
-			$("vless").value = makeVless(cfg);
+			$("vless").value = makeLink(cfg);
 			$("card").style.display = "block";
-			$("when").textContent = "Config fetched at " + new Date(cfg.updatedAt || Date.now()).toLocaleString() + " (run " + (cfg.runId || "?") + ").";
+			$("when").textContent = "Η σύνδεση ανακτήθηκε: " + new Date(cfg.updatedAt || Date.now()).toLocaleString("el-GR") + ".";
 			setMsg("");
 		} catch (err) {
 			if (err && err.kind === "invalid") {
 				localStorage.removeItem("campusTunnelCode");
-				setMsg("That code is not valid or has been revoked.");
+				setMsg("Ο κωδικός δεν είναι έγκυρος ή έχει ανακληθεί.");
 			} else if (err && err.kind === "limited") {
-				setMsg("Too many wrong attempts from this network. Wait a few minutes and try again.");
+				setMsg("Πάρα πολλές λάθος προσπάθειες από αυτό το δίκτυο. Περίμενε λίγα λεπτά και δοκίμασε ξανά.");
 			} else if (err && err.kind === "starting") {
-				setMsg("The tunnel is starting up. Wait a moment and press the button again.");
+				setMsg("Η υπηρεσία ξεκινά ακόμα. Περίμενε λίγο και πάτησε ξανά το κουμπί.");
 			} else {
-				setMsg("Could not reach the gateway. The tunnel may be renewing — try again in a minute. (" + (err && err.message || err) + ")");
+				setMsg("Δεν ήταν δυνατή η σύνδεση με την υπηρεσία. Δοκίμασε ξανά σε λίγο. (" + (err && err.message || err) + ")");
 			}
 			gateway = null;
 		} finally {
 			busy = false;
 			$("submit").disabled = false;
-			$("submit").textContent = "Get my config →";
+			$("submit").textContent = "Πάρε τη σύνδεσή μου →";
 		}
 	}
 
 	$("form").addEventListener("submit", (e) => { e.preventDefault(); load(); });
 	$("refresh").addEventListener("click", load);
 	$("copy").addEventListener("click", async () => {
-		try { await navigator.clipboard.writeText($("vless").value); $("copy").textContent = "Copied ✓"; setTimeout(() => $("copy").textContent = "Copy VLESS link", 1500); }
+		try { await navigator.clipboard.writeText($("vless").value); $("copy").textContent = "Αντιγράφηκε ✓"; setTimeout(() => $("copy").textContent = "Αντιγραφή σύνδεσης", 1500); }
 		catch (e) { $("vless").select(); document.execCommand("copy"); }
 	});
 

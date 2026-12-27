@@ -1,4 +1,4 @@
-﻿name: tunnel
+name: tunnel
 
 on:
   workflow_dispatch:
@@ -9,12 +9,12 @@ on:
         type: boolean
         default: false
   schedule:
-    # Frequent, cheap health checks. A run starts a new tunnel only when the
-    # published one is unhealthy or close to the runner's 6-hour time limit.
+    # Backup health check only; the running tunnel hands over by itself.
     - cron: '7,37 * * * *'
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   check:
@@ -50,8 +50,9 @@ jobs:
               healthy=1
             fi
             echo "current=$live_url age=${age}s healthy=$healthy"
-            # Renewed every ~4 h, while the previous runner lives for ~5 h 42 m.
-            if [ "$healthy" = "1" ] && [ "$age" -lt 13800 ]; then
+            # The live run hands over at ~4 h 15 m. Stay out of its way until
+            # 4 h 26 m; after that, replace it as a fallback.
+            if [ "$healthy" = "1" ] && [ "$age" -lt 16000 ]; then
               start=0
             else
               start=1
@@ -168,8 +169,42 @@ jobs:
             sleep 3
           done
 
-      - name: Keep the tunnel running
-        run: sleep 20500
+      - name: Keep the tunnel running (4h 15m)
+        run: sleep 15300
+
+      - name: Hand over to a fresh tunnel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "${{ vars.TUNNEL_PAUSED }}" = "true" ]; then
+            echo "tunnel service is paused; not handing over"
+            exit 0
+          fi
+          current=""
+          for i in 1 2 3; do
+            body=$(curl -fsS -m 20 "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/docs/live.json?handover=$(date +%s)" || true)
+            current=$(printf '%s' "$body" | jq -r '.runId // empty' 2>/dev/null || true)
+            if [ -n "$current" ]; then break; fi
+            sleep 5
+          done
+          echo "live runId=$current this run=$GITHUB_RUN_ID"
+          if [ "$current" != "$GITHUB_RUN_ID" ]; then
+            echo "another tunnel is already live; no handover needed"
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            if gh workflow run tunnel.yml -R "$GITHUB_REPOSITORY" --ref main -f force=true; then
+              echo "started the successor tunnel"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "could not start the successor tunnel" >&2
+          exit 1
+
+      - name: Let the successor take over (80 min overlap)
+        run: sleep 4700
 
       - name: Upload tunnel logs
         if: always()
